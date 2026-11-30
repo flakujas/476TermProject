@@ -83,14 +83,16 @@ class DriveShareMediator:
     #update car details in database
     def handle_update_car(self, car_id, make, model, year, mileage, daily_rate, location):
         try:
+            new_price = float(daily_rate)
+            new_is_available = True
             #fetch existing car details
             old_car = rental_cars.CarDB.get_cars_by_id(car_id)
             if old_car:
-                old_price = old_car[5]
+                old_price = float(old_car[5])
                 old_status = str(old_car[7]).lower()
-                is_available = True if old_status in ["available"] else False
+                is_available = old_status == "available"
             else:
-                old_price = float(daily_rate)
+                old_price = float(new_price)
                 old_is_available = True
 
             #update car in database
@@ -100,18 +102,16 @@ class DriveShareMediator:
                     model = model,
                     year = int(year),
                     mileage = int(mileage),
-                    daily_rate = float(daily_rate),
+                    daily_rate = new_price,
                     pickup_location = location
                 )
 
             #if update succee
             #you can now trigger the observer for status change
             if success:
-                new_price = float(daily_rate)
-                new_is_available = True
                 self.handle_car_status_change(
-                    car_id = int(car_id),
-                    current_price = float(old_price),
+                    car_id = car_id,
+                    current_price = old_price,
                     new_price = new_price,
                     is_available = new_is_available
                 )

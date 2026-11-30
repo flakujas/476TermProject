@@ -107,7 +107,7 @@ def setup_database():
             watch_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             car_id INTEGER NOT NULL,
-            max_price DOUBLE NOT NULL,
+            max_price DOUBLE,
             now_available INTEGER DEFAULT 1,
             FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE,
             FOREIGN KEY (car_id) REFERENCES Cars(car_id) ON DELETE CASCADE

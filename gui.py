@@ -6,6 +6,7 @@ import user_auth
 from tkinter import ttk, messagebox
 from mediator import DriveShareMediator
 from rental_cars import RentalBuilder
+from datetime import datetime
 
 class DriveShareGUI:
     def __init__(self, root):
@@ -350,14 +351,27 @@ class DriveShareGUI:
         ttk.Button(button_frame, text="Delete", command=self.click_delete_car).pack(side = "left", padx=10, pady=20)
 
 
-        # Info for current cars
-        ttk.Label(self.car_frame, text="Your Current Cars", font=("Arial", 14, "bold")).pack(anchor="w", padx=50, pady=(5, 10))
+        # Info for current cars & availability check
+        header_row = ttk.Frame (self.car_frame)
+        header_row.pack(fill = "x", padx = 50, pady = (5,10))
+
+        ttk.Label(header_row, text="Your Current Cars", font=("Arial", 14, "bold")).pack(side = "left")
+
+        ttk.Label(header_row, text = "Check Date (YYYY-MM-DD):").pack(side = "left", padx = (20,5))
+        self.check_date_entry = ttk.Entry(header_row, width = 12)
+        self.check_date_entry.pack(side = "left", padx = 5)
+        self.date_status_label = ttk.Label(header_row, text = "")
+        self.date_status_label.pack(side = "left", padx = 10)
+
+        ttk.Button(header_row, text = "Check Date", command = self.check_car_availability).pack(side = "left", padx = 5)
+
+        
 
         table_frame = ttk.Frame(self.car_frame)
         table_frame.pack(fill="both", expand=True, padx=50, pady=(0, 20))
 
         # Set up columns for tree under add car
-        columns = ("ID", "Make", "Model", "Year", "Mileage", "Rate/Day", "Location", "Status")
+        columns = ("ID", "Make", "Model", "Year", "Mileage", "Rate/Day", "Location")
         self.my_cars_tree = ttk.Treeview(table_frame, columns=columns, show="headings", height=5)
         self.my_cars_tree.pack(side="left", fill="both", expand=True)
 
@@ -404,10 +418,14 @@ class DriveShareGUI:
                     car[0], car[1], car[2], car[3], car[4], f"${car[5]:.2f}", car[6], car[7]
                 ))
 
+            #clear selected data
+            self.date_status_label.config(text = "")
+            self.selected_car_id = None
+
         # Bind to self and load cars into table on opening the tab
         self.refresh_my_cars_table = refresh_my_cars_table
         self.refresh_my_cars_table()
-
+    
     #========================build car on click
     def click_create_car(self):
         #check if a user session is open, because cars must be associated with an owner
@@ -477,6 +495,21 @@ class DriveShareGUI:
             for entry in self.car_entries.values():
                 entry.delete(0, "end")
             print("Car deleted!")
+
+        #show availability for entered date
+    def check_car_availability(self):
+        if not self.selected_car_id:
+            self.date_status_label.config(text = "Not Available")
+            return
+        entered_date = self.check_date_entry.get().strip()
+        try:
+            datetime.strptime(entered_date, "%Y-%m-%d")
+        except ValueError:
+            self.date_status_label.config(text = "Not Available")
+            return
+    
+        is_available = self.mediator.handle_check_car_availability(int(self.selected_car_id), entered_date)
+        self.date_status_label.config(text = "Available" if is_available else "Not Available")
 
     #--------------------------------------------------------------------TAB 3: SEARCH & BOOK TAB------------------------------------------------------------------------------
     #==============create search tab

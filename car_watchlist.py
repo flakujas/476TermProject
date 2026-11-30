@@ -1,21 +1,22 @@
 import database
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Optional #for list and not necessary inclusion of float in the observer
 
 
 #watchlist & notifications using observer pattern
 #Subject
 class Subject(ABC):
     @abstractmethod
-    def add_observer(self, observer: Observer):
+    #optional float so that you don't have to include a max price
+    def add_observer(self, observer: Observer, user_id: int, max_price: Optional[float] = None):
         pass
 
     @abstractmethod
-    def remove_observer(self, observer: Observer):
+    def remove_observer(self, observer: Observer, user_id: int):
         pass
 
     @abstractmethod
-    def notify_observers(self):
+    def notify_observers(self, message: str):
         pass
 
 #Observer to notify changes in WatchedCar status
@@ -33,35 +34,41 @@ class WatchedCar(Subject):
         self.observers: List[Observer] = []
         self.message = ""
 
-    def add_observer(self, observer: Observer, user_id: int):
+    #make a new observer with the specified parameters and add it to database if it isn't a duplicate
+    def add_observer(self, observer: Observer, user_id: int, max_price: Optional[float] = None):
+        WatchDBUpdates.add_to_watchlist_db(user_id, self.car_id, max_price)
         if observer not in self.observers:
             self.observers.append(observer)
             print(f"Renter successfully following car {self.car_id}")
 
+    #remove an observer from the database 
     def remove_observer(self, observer: Observer, user_id):
         if observer in self.observers:
             self.observers.remove(observer)
-            WatchDBUpdates.remove_from_watchlist_db(user_id, self.car_id)
-            print(f"Renter stopped following car {self.car_id}")
+        WatchDBUpdates.remove_from_watchlist_db(user_id, self.car_id)
+        print(f"Renter stopped following car {self.car_id}")
 
-    def notify_observers(self):
+    #update the notification message
+    def notify_observers(self, message: str):
         for observer in self.observers:
-            observer.update(self.car_id, self.message)
+            observer.update(self.car_id, message)
 
+    #change price when the price is updated, if it fits the observer's parameters, generate a notification
     def update_price(self, new_price: float):
         if new_price < self.current_price:
             lower_amount = self.current_price - new_price
-            self.message = f"Price dropped by ${lower_amount:.2f}. New daily rate: ${new_price:.2f}"
+            message = f"Price dropped by ${lower_amount:.2f}. New daily rate: ${new_price:.2f}"
             self.current_price = new_price
-            self.notify_observers()
+            self.notify_observers(message)
         else:
             self.current_price = new_price
 
-    def update_availablity(self, available: bool):
+    #update availability, if a car becomes available, send a notificaiton message
+    def update_availability(self, available: bool):
         if not self.is_available and available:
-            self.message = "The car you are watching is now available!"
+            message = "The car you are watching is now available!"
             self.is_available = available
-            self.notify_observers()
+            self.notify_observers(message)
         else:
             self.is_available = available
 
@@ -71,6 +78,7 @@ class NotificationDisplay(Observer):
         self.user_id = user_id
         self.renter_email = renter_email
 
+    #update the notification text
     def update(self, car_id: int, message: str):
         print(f"\n Notification for {self.renter_email}")
         print(f"Alert regarding Car #{car_id}: {message}\n")

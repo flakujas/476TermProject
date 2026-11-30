@@ -76,6 +76,13 @@ class Bookings:
                 VALUES (?, ?, ?, ?, ?, "Booked") ''',
                 (car_id, renter_id, start_date, end_date, total_price))
 
+            #update car's status to booked
+            cursor.execute('''
+                UPDATE Cars
+                SET status = "Booked"
+                WHERE car_id = ?''',
+                (car_id,))
+
             booking_id = cursor.lastrowid
             conn.commit()
             print(f"Successfully rented car for ${total_price:.2f}")
@@ -84,5 +91,26 @@ class Bookings:
         except sqlite3.Error as e:
             print(f"Booking Error: {e}")
             return None
+        finally:
+            conn.close()
+
+    
+    @staticmethod
+    def check_availability(car_id: int, check_date: str) -> bool:
+        conn = database.get_connection()
+        cursor = conn.cursor()
+        try:
+            #check date is the same at both beginnin and end because availability is checked per day
+            cursor.execute('''
+                SELECT COUNT(*)
+                FROM Bookings
+                WHERE car_id = ?
+                    AND status != "Cancelled"
+                    AND start_date <= ?
+                    AND end_date >= ?
+                    ''', (car_id, check_date, check_date))
+
+            count = cursor.fetchone()[0]
+            return count > 0
         finally:
             conn.close()

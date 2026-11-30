@@ -13,8 +13,6 @@ class DriveShareMediator:
         self.session = user_auth.UserSession()
         #instantiate the payment system
         self.payment_processor = payments.ProxyPayment()
-        #instantiate the rental cars
-        self.rental_cars = rental_cars
 
     #coordinate new user creation
     def handle_user_creation(self, first_name, last_name, email, password, phone_number, security_answers_list):
@@ -33,7 +31,6 @@ class DriveShareMediator:
         #if successful login, save load interface for logged in user
         if success:
             print("Login successful")
-            self.load_user_dashboard()
             return True
         else:
             print("Login Failed")
@@ -90,14 +87,14 @@ class DriveShareMediator:
             old_car = rental_cars.CarDB.get_cars_by_id(car_id)
             if old_car:
                 old_price = old_car[5]
-                old_status = str(old_car[7]).lower
+                old_status = str(old_car[7]).lower()
                 is_available = True if old_status in ["available"] else False
             else:
                 old_price = float(daily_rate)
                 old_is_available = True
 
             #update car in database
-            success = self.rental_cars.CarDB.update_car_in_db(
+            success = rental_cars.CarDB.update_car_in_db(
                     car_id = car_id,
                     make = make,
                     model = model,
@@ -127,11 +124,21 @@ class DriveShareMediator:
     #coordinate car deletion
     def handle_car_deletion(self, car_id):
         try:
-            return self.rental_cars.CarDB.remove_car_to_db(car_id)
+            return rental_cars.CarDB.remove_car_to_db(car_id)
         except Exception as e:
             print(f"Mediator: Error Deleting Car {e}")
             return False
 
+    #check availability on the selected days
+    def handle_check_car_availability(self, car_id: int, check_date: str) -> bool:
+        try:
+            is_booked = bookings.Bookings.check_availability(car_id, check_date)
+            #not is booked because we want available/not available
+            return not is_booked
+        except Exception as e:
+            print(f"Mediator: Error checking car availability: {e}")
+            return False
+   
     #coordinate view car's for user
     def handle_user_cars(self):
         if not self.session or not self.session.user_id:
@@ -147,11 +154,11 @@ class DriveShareMediator:
     #coordinate car searching
     def handle_car_search(self, location: str, start_date: str, end_date: str, max_price: float = None):
         try:
-            return bookings.Bookings.search_cars(location, start_date, end_date)
+            return bookings.Bookings.search_cars(location, start_date, end_date, max_price)
 
         except Exception as e:
             print(f"Mediator: Search Car Error: {e}")
-            return []\
+            return []
 
     #coordinate booking a car
     def handle_car_booking(self, car_id: int, start_date: str, end_date: str) -> bool:
@@ -191,7 +198,7 @@ class DriveShareMediator:
 
         #update database with new car to watch
         try:
-            car_watchlist.CarDBUpdates.add_to_watchlist_db(user_id, car_id)
+            car_watchlist.WatchDBUpdates.add_to_watchlist_db(user_id, car_id)
             return True
         except Exception as e:
             print(f"Mediator: Error adding car to watchlist: {e}")
@@ -201,7 +208,7 @@ class DriveShareMediator:
     def handle_get_notifications(self):
         if not self.session.user_id:
             return[]
-        return car_watchlist.CarDBUpdates.get_notifications_for_user(self.session.user_id)
+        return car_watchlist.WatchDBUpdates.get_notifications_for_user(self.session.user_id)
     
     #coordinate notification when car status changes
     def handle_car_status_change(self, car_id: int, current_price: float, new_price: float, is_available: bool):
@@ -209,7 +216,7 @@ class DriveShareMediator:
         watched_car = car_watchlist.WatchedCar(car_id = car_id, current_price = current_price, is_available = is_available)
 
         #fetch all observers from the database
-        db_watchers = car_watchlist.CarDBUpdates.get_observers_for_car(car_id)
+        db_watchers = car_watchlist.WatchDBUpdates.get_observers_for_car(car_id)
 
         #print(f"DEBUG: found {len(db_watchers)} for this car")
 
@@ -221,7 +228,7 @@ class DriveShareMediator:
         #update prices and availablity
         if new_price != current_price:
             watched_car.update_price(new_price)
-        watched_car.update_availablity(is_available)
+        watched_car.update_availability(is_available)
 
     #send message for currently logged user
     def handle_send_message(self, receiver_id: int, content: str) -> bool:
@@ -259,7 +266,3 @@ class DriveShareMediator:
             return 0
 
         return messages.Messages.unread_count(self.session.user_id)
-    
-    #interface for current user
-    def load_user_dashboard(self):
-        user_id = self.session.user_id

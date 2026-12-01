@@ -106,7 +106,7 @@ class DriveShareGUI:
         #setup for opening a separate window
         reg_window = tk.Toplevel(self.root)
         reg_window.title("Register New Account")
-        reg_window.geometry("500x600")
+        reg_window.geometry("850x550")
         ttk.Label(reg_window, text = "Create Account", font = ("Arial", 14, "bold")).pack(pady = 20)
 
         #setup all text fields for looping
@@ -151,7 +151,7 @@ class DriveShareGUI:
             ttk.Label(security_frame, text = f"Q{i+1}", width = 5).pack(side = "left")
 
             #setup dropdowns to select security questions
-            combo = ttk.Combobox(security_frame, values = question_text, width = 32, state = "readonly")
+            combo = ttk.Combobox(security_frame, values = question_text, width = 55, state = "readonly")
             combo.pack(side = "left", padx = 5)
 
             #select the correct item from the dropdown
@@ -215,7 +215,7 @@ class DriveShareGUI:
                 messagebox.showerror("Error", "Failed to create user", parent = reg_window)
 
         #submit button for account registry
-        ttk.Button(reg_window, text = "Register User Account", command = submit_registration).pack(pady = 20)
+        ttk.Button(reg_window, text = "Register User Account", command = submit_registration).pack(side = "bottom", pady = 20)
 
      #==========================forgot password window
     def open_forgot_password_window(self):
@@ -615,8 +615,10 @@ class DriveShareGUI:
             self.booking_entry.delete(0, "end")
             self.booking_entry.insert(0, str(booking_id))
 
-            self.owner_entry.delete(0, "end")
-            self.owner_entry.insert(0, str(renter_id))
+            owner_id = self.mediator.get_onwer_id(car_id)
+            if owner_id is not None:
+                self.owner_entry.delete(0, "end")
+                self.owner_entry.insert(0, str(owner_id))
 
             self.amount_entry.delete(0, "end")
             self.amount_entry.insert(0, f"{total_price:.2f}")

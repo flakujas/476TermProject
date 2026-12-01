@@ -88,8 +88,8 @@ class DriveShareMediator:
             #fetch existing car details
             old_car = rental_cars.CarDB.get_cars_by_id(car_id)
             if old_car:
-                old_price = float(old_car[5])
-                old_status = str(old_car[7]).lower()
+                old_price = float(old_car[6])
+                old_status = str(old_car[8]).lower()
                 is_available = old_status == "available"
             else:
                 old_price = float(new_price)
@@ -151,6 +151,11 @@ class DriveShareMediator:
         except Exception as e:
             print(f"Mediator: Error retrieving user's cars {e}")
 
+    #get a car's owner because notificatiosn were sending to the same person
+    def get_onwer_id(self, car_id: int):
+        car = rental_cars.CarDB.get_cars_by_id(car_id)
+        return car[1] if car else None
+    
     #coordinate car searching
     def handle_car_search(self, location: str, start_date: str, end_date: str, max_price: float = None):
         try:

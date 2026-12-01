@@ -183,7 +183,7 @@ class CarDB:
 
         try:
             cursor.execute('''
-                SELECT car_id, make, model, year, mileage, daily_rate, pickup_location, status
+                SELECT car_id, owner_id, make, model, year, mileage, daily_rate, pickup_location, status
                 FROM Cars
                 WHERE car_id = ? ''',
                 (car_id,))

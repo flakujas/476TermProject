@@ -180,4 +180,3 @@ class WatchDBUpdates:
             return cursor.fetchall()
         finally:
             conn.close()
-
